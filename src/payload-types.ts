@@ -90,7 +90,23 @@ export interface Config {
   };
   globals: {};
   globalsSelect: {};
-  locale: 'en' | 'cs';
+  locale:
+    | 'en'
+    | 'es'
+    | 'de'
+    | 'it'
+    | 'fr'
+    | 'ru'
+    | 'ro'
+    | 'cs'
+    | 'uk'
+    | 'el'
+    | 'hy'
+    | 'pl'
+    | 'pt-br'
+    | 'fa'
+    | 'bg'
+    | 'tr';
   user: User & {
     collection: 'users';
   };
@@ -123,6 +139,53 @@ export interface UserAuthOperations {
  */
 export interface User {
   id: number;
+  name: string;
+  /**
+   * Admin users bypass all permission restrictions and have complete access to all collections and features.
+   */
+  admin?: boolean | null;
+  /**
+   * Granular permissions for specific collections and locales.
+   */
+  permissions?:
+    | {
+        /**
+         * Select the collection to grant permissions for
+         */
+        allowedCollection: 'meditations' | 'music' | 'pages';
+        /**
+         * Translate: Can edit localized fields only. Manage: Full create/update/delete access within specified locales.
+         */
+        level: 'translate' | 'manage';
+        /**
+         * Select which locales this permission applies to. "All Locales" grants unrestricted locale access.
+         */
+        locales: (
+          | 'all'
+          | 'en'
+          | 'es'
+          | 'de'
+          | 'it'
+          | 'fr'
+          | 'ru'
+          | 'ro'
+          | 'cs'
+          | 'uk'
+          | 'el'
+          | 'hy'
+          | 'pl'
+          | 'pt-br'
+          | 'fa'
+          | 'bg'
+          | 'tr'
+        )[];
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Enable or disable this user
+   */
+  active?: boolean | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -130,6 +193,8 @@ export interface User {
   resetPasswordExpiration?: string | null;
   salt?: string | null;
   hash?: string | null;
+  _verified?: boolean | null;
+  _verificationToken?: string | null;
   loginAttempts?: number | null;
   lockUntil?: string | null;
   sessions?:
@@ -266,6 +331,17 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  name?: T;
+  admin?: T;
+  permissions?:
+    | T
+    | {
+        allowedCollection?: T;
+        level?: T;
+        locales?: T;
+        id?: T;
+      };
+  active?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -273,6 +349,8 @@ export interface UsersSelect<T extends boolean = true> {
   resetPasswordExpiration?: T;
   salt?: T;
   hash?: T;
+  _verified?: T;
+  _verificationToken?: T;
   loginAttempts?: T;
   lockUntil?: T;
   sessions?:

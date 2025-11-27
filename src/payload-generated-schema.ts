@@ -116,7 +116,26 @@ export const pages_locales = sqliteTable(
   {
     content: text('content', { mode: 'json' }),
     id: integer('id').primaryKey(),
-    _locale: text('_locale', { enum: ['en', 'cs'] }).notNull(),
+    _locale: text('_locale', {
+      enum: [
+        'en',
+        'es',
+        'de',
+        'it',
+        'fr',
+        'ru',
+        'ro',
+        'cs',
+        'uk',
+        'el',
+        'hy',
+        'pl',
+        'pt-br',
+        'fa',
+        'bg',
+        'tr',
+      ],
+    }).notNull(),
     _parentID: integer('_parent_id').notNull(),
   },
   (columns) => [
@@ -126,6 +145,105 @@ export const pages_locales = sqliteTable(
       foreignColumns: [pages.id],
       name: 'pages_locales_parent_id_fk',
     }).onDelete('cascade'),
+  ],
+)
+
+export const file_attachments = sqliteTable(
+  'file_attachments',
+  {
+    id: integer('id').primaryKey(),
+    file: integer('file_id').references(() => media.id, {
+      onDelete: 'set null',
+    }),
+    updatedAt: text('updated_at')
+      .notNull()
+      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+    createdAt: text('created_at')
+      .notNull()
+      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+  },
+  (columns) => [
+    index('file_attachments_file_idx').on(columns.file),
+    index('file_attachments_updated_at_idx').on(columns.updatedAt),
+    index('file_attachments_created_at_idx').on(columns.createdAt),
+  ],
+)
+
+export const file_attachments_rels = sqliteTable(
+  'file_attachments_rels',
+  {
+    id: integer('id').primaryKey(),
+    order: integer('order'),
+    parent: integer('parent_id').notNull(),
+    path: text('path').notNull(),
+    pagesID: integer('pages_id'),
+    usersID: integer('users_id'),
+  },
+  (columns) => [
+    index('file_attachments_rels_order_idx').on(columns.order),
+    index('file_attachments_rels_parent_idx').on(columns.parent),
+    index('file_attachments_rels_path_idx').on(columns.path),
+    index('file_attachments_rels_pages_id_idx').on(columns.pagesID),
+    index('file_attachments_rels_users_id_idx').on(columns.usersID),
+    foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [file_attachments.id],
+      name: 'file_attachments_rels_parent_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['pagesID']],
+      foreignColumns: [pages.id],
+      name: 'file_attachments_rels_pages_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['usersID']],
+      foreignColumns: [users.id],
+      name: 'file_attachments_rels_users_fk',
+    }).onDelete('cascade'),
+  ],
+)
+
+export const lessons_blocks_video = sqliteTable(
+  'lessons_blocks_video',
+  {
+    _order: integer('_order').notNull(),
+    _parentID: integer('_parent_id').notNull(),
+    _path: text('_path').notNull(),
+    id: text('id').primaryKey(),
+    title: text('title'),
+    attachment: integer('attachment_id').references(() => file_attachments.id, {
+      onDelete: 'set null',
+    }),
+    blockName: text('block_name'),
+  },
+  (columns) => [
+    index('lessons_blocks_video_order_idx').on(columns._order),
+    index('lessons_blocks_video_parent_id_idx').on(columns._parentID),
+    index('lessons_blocks_video_path_idx').on(columns._path),
+    index('lessons_blocks_video_attachment_idx').on(columns.attachment),
+    foreignKey({
+      columns: [columns['_parentID']],
+      foreignColumns: [lessons.id],
+      name: 'lessons_blocks_video_parent_id_fk',
+    }).onDelete('cascade'),
+  ],
+)
+
+export const lessons = sqliteTable(
+  'lessons',
+  {
+    id: integer('id').primaryKey(),
+    title: text('title').notNull(),
+    updatedAt: text('updated_at')
+      .notNull()
+      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+    createdAt: text('created_at')
+      .notNull()
+      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+  },
+  (columns) => [
+    index('lessons_updated_at_idx').on(columns.updatedAt),
+    index('lessons_created_at_idx').on(columns.createdAt),
   ],
 )
 
@@ -168,6 +286,8 @@ export const payload_locked_documents_rels = sqliteTable(
     usersID: integer('users_id'),
     mediaID: integer('media_id'),
     pagesID: integer('pages_id'),
+    'file-attachmentsID': integer('file_attachments_id'),
+    lessonsID: integer('lessons_id'),
   },
   (columns) => [
     index('payload_locked_documents_rels_order_idx').on(columns.order),
@@ -176,6 +296,10 @@ export const payload_locked_documents_rels = sqliteTable(
     index('payload_locked_documents_rels_users_id_idx').on(columns.usersID),
     index('payload_locked_documents_rels_media_id_idx').on(columns.mediaID),
     index('payload_locked_documents_rels_pages_id_idx').on(columns.pagesID),
+    index('payload_locked_documents_rels_file_attachments_id_idx').on(
+      columns['file-attachmentsID'],
+    ),
+    index('payload_locked_documents_rels_lessons_id_idx').on(columns.lessonsID),
     foreignKey({
       columns: [columns['parent']],
       foreignColumns: [payload_locked_documents.id],
@@ -195,6 +319,16 @@ export const payload_locked_documents_rels = sqliteTable(
       columns: [columns['pagesID']],
       foreignColumns: [pages.id],
       name: 'payload_locked_documents_rels_pages_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['file-attachmentsID']],
+      foreignColumns: [file_attachments.id],
+      name: 'payload_locked_documents_rels_file_attachments_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['lessonsID']],
+      foreignColumns: [lessons.id],
+      name: 'payload_locked_documents_rels_lessons_fk',
     }).onDelete('cascade'),
   ],
 )
@@ -290,6 +424,50 @@ export const relations_pages = relations(pages, ({ many }) => ({
     relationName: '_locales',
   }),
 }))
+export const relations_file_attachments_rels = relations(file_attachments_rels, ({ one }) => ({
+  parent: one(file_attachments, {
+    fields: [file_attachments_rels.parent],
+    references: [file_attachments.id],
+    relationName: '_rels',
+  }),
+  pagesID: one(pages, {
+    fields: [file_attachments_rels.pagesID],
+    references: [pages.id],
+    relationName: 'pages',
+  }),
+  usersID: one(users, {
+    fields: [file_attachments_rels.usersID],
+    references: [users.id],
+    relationName: 'users',
+  }),
+}))
+export const relations_file_attachments = relations(file_attachments, ({ one, many }) => ({
+  file: one(media, {
+    fields: [file_attachments.file],
+    references: [media.id],
+    relationName: 'file',
+  }),
+  _rels: many(file_attachments_rels, {
+    relationName: '_rels',
+  }),
+}))
+export const relations_lessons_blocks_video = relations(lessons_blocks_video, ({ one }) => ({
+  _parentID: one(lessons, {
+    fields: [lessons_blocks_video._parentID],
+    references: [lessons.id],
+    relationName: '_blocks_video',
+  }),
+  attachment: one(file_attachments, {
+    fields: [lessons_blocks_video.attachment],
+    references: [file_attachments.id],
+    relationName: 'attachment',
+  }),
+}))
+export const relations_lessons = relations(lessons, ({ many }) => ({
+  _blocks_video: many(lessons_blocks_video, {
+    relationName: '_blocks_video',
+  }),
+}))
 export const relations_payload_kv = relations(payload_kv, () => ({}))
 export const relations_payload_locked_documents_rels = relations(
   payload_locked_documents_rels,
@@ -313,6 +491,16 @@ export const relations_payload_locked_documents_rels = relations(
       fields: [payload_locked_documents_rels.pagesID],
       references: [pages.id],
       relationName: 'pages',
+    }),
+    'file-attachmentsID': one(file_attachments, {
+      fields: [payload_locked_documents_rels['file-attachmentsID']],
+      references: [file_attachments.id],
+      relationName: 'file-attachments',
+    }),
+    lessonsID: one(lessons, {
+      fields: [payload_locked_documents_rels.lessonsID],
+      references: [lessons.id],
+      relationName: 'lessons',
     }),
   }),
 )
@@ -352,6 +540,10 @@ type DatabaseSchema = {
   media: typeof media
   pages: typeof pages
   pages_locales: typeof pages_locales
+  file_attachments: typeof file_attachments
+  file_attachments_rels: typeof file_attachments_rels
+  lessons_blocks_video: typeof lessons_blocks_video
+  lessons: typeof lessons
   payload_kv: typeof payload_kv
   payload_locked_documents: typeof payload_locked_documents
   payload_locked_documents_rels: typeof payload_locked_documents_rels
@@ -363,6 +555,10 @@ type DatabaseSchema = {
   relations_media: typeof relations_media
   relations_pages_locales: typeof relations_pages_locales
   relations_pages: typeof relations_pages
+  relations_file_attachments_rels: typeof relations_file_attachments_rels
+  relations_file_attachments: typeof relations_file_attachments
+  relations_lessons_blocks_video: typeof relations_lessons_blocks_video
+  relations_lessons: typeof relations_lessons
   relations_payload_kv: typeof relations_payload_kv
   relations_payload_locked_documents_rels: typeof relations_payload_locked_documents_rels
   relations_payload_locked_documents: typeof relations_payload_locked_documents

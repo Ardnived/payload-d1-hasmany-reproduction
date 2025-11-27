@@ -29,7 +29,7 @@ export default buildConfig({
     },
   },
   localization: {
-    locales: ['en', 'cs'],
+    locales: ['en', 'es', 'de', 'it', 'fr', 'ru', 'ro', 'cs', 'uk', 'el', 'hy', 'pl', 'pt-br', 'fa', 'bg', 'tr'],
     defaultLocale: 'en',
   },
   collections: [Users, Media, Pages],
